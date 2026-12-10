@@ -5,6 +5,16 @@ import { dispatch, RequestError } from "./dispatch.ts";
 
 const handler = Effect.gen(function* () {
   const req = yield* HttpServerRequest.HttpServerRequest;
+  if (req.method === "POST" && req.headers.origin !== undefined) {
+    const origin = URL.canParse(req.headers.origin) ? new URL(req.headers.origin) : null;
+    if (
+      !origin ||
+      !["http:", "https:"].includes(origin.protocol) ||
+      origin.host !== req.headers.host
+    ) {
+      return HttpServerResponse.empty({ status: 403 });
+    }
+  }
   const input =
     req.method === "POST" ? yield* req.json.pipe(Effect.orElseSucceed(() => null)) : null;
   const result = yield* Effect.tryPromise(() =>
@@ -18,6 +28,7 @@ const handler = Effect.gen(function* () {
       });
     }),
   );
+  if (result.status === 202) return HttpServerResponse.empty({ status: 202 });
   return HttpServerResponse.jsonUnsafe(result.data, {
     status: result.status,
     headers: { "cache-control": "no-store" },
@@ -30,5 +41,5 @@ export const councilRoutes = Layer.mergeAll(
   HttpRouter.add("GET", "/api/council/gh", handler),
   HttpRouter.add("GET", "/api/council/pull", handler),
   HttpRouter.add("GET", "/api/council/thread", handler),
-  HttpRouter.add("POST", "/api/council/take", handler),
+  HttpRouter.add("POST", "/api/council/mcp", handler),
 );

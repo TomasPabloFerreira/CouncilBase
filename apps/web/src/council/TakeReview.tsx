@@ -5,7 +5,8 @@ import { T, useGT } from "gt-react";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { primaryServerProvidersAtom } from "../state/server";
-import { bridge, useAction, type Review } from "./client";
+import { queueMcp } from "./queueMcp";
+import { useAction, type Review } from "./client";
 import { openReviewThread } from "./openReviewThread";
 import { useCouncilAccount } from "./Session";
 import { subscriptionModels } from "./models";
@@ -49,9 +50,9 @@ export function TakeReview({
             effort,
             tolerance,
           };
-          await bridge("take", {
-            organizationId: org,
-            reviewId: review.id,
+          await queueMcp("take_review", {
+            organization_id: org,
+            review_id: review.id,
             config: queued ? config : {},
           });
           try {
