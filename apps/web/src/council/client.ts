@@ -29,12 +29,11 @@ export interface PullRequest {
   title: string;
   url: string;
   headRefOid: string;
-  author: { login: string } | null;
+  author: { login: string; github_id: string | null; avatar_url: string | null } | null;
   state: "open" | "closed" | "merged";
 }
 export interface RecentPullRequest extends PullRequest {
   repository: string;
-  author: { login: string; github_id: string | null; avatar_url: string | null } | null;
   createdAt: string;
   updatedAt: string;
 }

@@ -228,9 +228,7 @@ function escapeText(text: string) {
   return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
-async function publicationBody(review: Review, rounds: Round[]) {
-  const last = rounds.at(-1)!;
-  const note = await load<{ summary: string }>(review.id, "round-" + last.request_id + ".json");
+export function formatCouncilTable(rounds: ReadonlyArray<Pick<Round, "round_number" | "scores">>) {
   const rows = rounds.flatMap((round) =>
     Object.entries(round.scores)
       .sort(([a], [b]) => a.localeCompare(b))
@@ -245,12 +243,18 @@ async function publicationBody(review: Review, rounds: Round[]) {
           " |",
       ),
   );
+  return "| Round | Model | Score |\n| --- | --- | --- |\n" + rows.join("\n");
+}
+
+async function publicationBody(review: Review, rounds: Round[]) {
+  const last = rounds.at(-1)!;
+  const note = await load<{ summary: string }>(review.id, "round-" + last.request_id + ".json");
   return [
     "## Council review",
     "Original PR: https://github.com/" + review.repository + "/pull/" + review.pr_number,
     "Reviewed commit: `" + review.head_sha + "`",
     "Decision: " + (last.decision === "consensus" ? "consensus" : "no consensus"),
-    "| Round | Model | Score |\n| --- | --- | --- |\n" + rows.join("\n"),
+    formatCouncilTable(rounds),
     ...(note?.summary ? ["<pre>" + escapeText(note.summary) + "</pre>"] : []),
   ].join("\n\n");
 }
