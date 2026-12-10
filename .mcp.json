@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "supabase": {
+      "type": "http",
+      "url": "https://mcp.supabase.com/mcp?project_ref=rutqnjpmgeadahnpliqf&features=docs%2Caccount%2Cdatabase%2Cdebugging%2Cdevelopment%2Cfunctions%2Cbranching%2Cfeedback%2Cnotebooks"
+    },
+    "councilbase-github": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "tools/council-review-mcp/server.mjs"
+      ]
+    }
+  }
+}
