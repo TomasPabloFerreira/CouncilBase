@@ -1,3 +1,4 @@
+import { queueMcp } from "./queueMcp.ts";
 import { github } from "./github.ts";
 import { bindReview } from "./reviewTools.ts";
 import { RequestError, sessionFor, uuid } from "./session.ts";
@@ -10,25 +11,11 @@ export async function dispatch(path: URL, authorization: string | undefined, inp
   if (path.pathname.endsWith("/gh")) return { status: 200, data: checklist };
   if (!checklist.ready)
     throw new RequestError(403, checklist.error ?? "GitHub CLI is unavailable.");
-  const body = input as {
-    reviewId?: string;
-    organizationId?: string;
-    config?: Record<string, unknown>;
-  } | null;
-  if (path.pathname.endsWith("/thread") || path.pathname.endsWith("/take")) {
-    const id = path.searchParams.get("reviewId") ?? body?.reviewId ?? "";
+  if (path.pathname.endsWith("/mcp")) return queueMcp(session, authorization!, input);
+  if (path.pathname.endsWith("/thread")) {
+    const id = path.searchParams.get("reviewId") ?? "";
     if (!uuid.test(id)) throw new RequestError(400, "Invalid review.");
-    const take = path.pathname.endsWith("/take");
-    if (take && (!body?.config || !uuid.test(body.organizationId ?? "")))
-      throw new RequestError(400, "A review configuration and organization are required.");
-    const result = await bindReview(
-      session,
-      authorization!,
-      id,
-      take ? body?.organizationId : undefined,
-      take ? body?.config : undefined,
-    );
-    return { status: 200, data: result };
+    return { status: 200, data: await bindReview(session, authorization!, id) };
   }
   const org = path.searchParams.get("org") ?? "";
   if (!uuid.test(org)) throw new RequestError(400, "Invalid organization.");

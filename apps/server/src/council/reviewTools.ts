@@ -72,6 +72,15 @@ async function getReview(session: CouncilSession, id: string): Promise<Review> {
   return review;
 }
 
+export async function listReviews(session: CouncilSession, org: string, page = 1) {
+  return session.api(
+    "/rest/v1/reviews?select=id,repository,pr_number,pr_state,status&organization_id=eq." +
+      org +
+      "&order=created_at.desc,id&limit=100&offset=" +
+      (page - 1) * 100,
+  );
+}
+
 export async function bindReview(
   session: CouncilSession,
   authorization: string,
@@ -332,11 +341,7 @@ export async function callReviewTool(
     }
     switch (name) {
       case "list_reviews":
-        return session.api(
-          "/rest/v1/reviews?select=id,repository,pr_number,pr_state,status&organization_id=eq." +
-            claim.org +
-            "&order=created_at.desc&limit=100",
-        );
+        return listReviews(session, claim.org);
       case "take_review":
         return { review_id: threadId, claimed: true };
       case "review_context":

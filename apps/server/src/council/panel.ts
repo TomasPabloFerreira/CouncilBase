@@ -138,8 +138,13 @@ function environment() {
   );
 }
 
-async function invoke(program: string, args: string[], cwd: string, input = "") {
-  const env = environment();
+async function invoke(
+  program: string,
+  args: string[],
+  cwd: string,
+  input = "",
+  env = environment(),
+) {
   const command = await Effect.runPromise(
     resolveSpawnCommand(program, args, { env, bypassNpmShim: true }),
   );
@@ -170,7 +175,7 @@ function parseAnswer(model: string, text: string): Delegate {
     string,
     unknown
   >;
-  const score = answer.score === undefined ? null : answer.score;
+  const score = answer.score === undefined || answer.score === "no score" ? null : answer.score;
   if (
     !Array.isArray(answer.findings) ||
     answer.findings.length > 100 ||
@@ -200,6 +205,14 @@ async function delegate(selected: string, phase: Phase, context: PanelContext, i
       const status = await invoke("codex", ["login", "status"], cwd);
       if (!/logged in using chatgpt/i.test(status.stderr + status.stdout))
         throw new Error("ChatGPT login required.");
+      const mcp = await invoke("codex", ["mcp", "list", "--json"], cwd, "", {
+        ...environment(),
+        CODEX_HOME: cwd,
+      });
+      const servers: unknown = JSON.parse(mcp.stdout);
+      if (!Array.isArray(servers) || servers.some((server) => server.enabled !== false)) {
+        throw new Error("Delegate requires an isolated MCP configuration.");
+      }
       const args = [
         "exec",
         "--ephemeral",
