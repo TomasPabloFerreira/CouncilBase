@@ -1,3 +1,7 @@
+# CouncilBase
+
+Project-specific decisions and rollout state belong in [the project memory](docs/councilbase/decisions.md). Update it in the PR that changes a decision. The retained T3 Code maintainer guide follows.
+
 # T3 Code
 
 T3 Code is a minimal GUI for coding agents. A Node WebSocket server wraps provider CLIs and agents (Codex, Claude Code, Cursor, Grok, OpenCode, Antigravity, Kiro, Pi, Muse Code, fx) and serves web, desktop, and mobile clients.

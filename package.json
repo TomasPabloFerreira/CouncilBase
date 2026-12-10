@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "prepare": "vp config --no-agent",
-    "dev": "node scripts/dev-runner.ts dev",
+    "dev": "pnpm --dir apps/web exec vp dev --config vite.council.ts",
     "profile:startup": "node scripts/profile-startup.mjs",
     "dev:share": "node scripts/dev-runner.ts dev --share",
     "dev:server": "node scripts/dev-runner.ts dev:server",

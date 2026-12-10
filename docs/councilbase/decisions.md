@@ -13,3 +13,5 @@ GitHub access is local, through a stdio MCP server backed by gh. The server veri
 Supabase project rutqnjpmgeadahnpliqf coordinates organization membership, review metadata, expiring leases, round summaries and votes. The developer machine retains the approved publication payload for recovery. A worker recovering an interrupted publication needs the original machine’s outbox.
 
 Initial deployment inspection confirmed the project MCP connection and retrieved the publishable key. GitHub OAuth was disabled and the organization table had not been deployed. The migration is versioned for deployment. No hosted migration was run.
+
+The default source launch serves CouncilBase and its review API on loopback in one process. It starts independently of the upstream coding server and its SQLite databases. Repository Actions are disabled at bootstrap because the inherited workflows include T3 Code release automation.
