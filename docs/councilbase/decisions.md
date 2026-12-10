@@ -15,3 +15,5 @@ Supabase project rutqnjpmgeadahnpliqf coordinates organization membership, revie
 Initial deployment inspection confirmed the project MCP connection and retrieved the publishable key. GitHub OAuth was disabled and the organization table had not been deployed. The migration is versioned for deployment. No hosted migration was run.
 
 The default source launch serves CouncilBase and its review API on loopback in one process. It starts independently of the upstream coding server and its SQLite databases. Repository Actions are disabled at bootstrap because the inherited workflows include T3 Code release automation.
+
+Manual browser verification on loopback reached the CouncilBase GitHub sign-in screen and confirmed the review API requires a bearer token. The authenticated end-to-end review depends on the hosted schema and OAuth provider.
