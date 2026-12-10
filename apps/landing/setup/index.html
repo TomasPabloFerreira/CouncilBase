@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="only light">
+<meta name="theme-color" content="#f3efe6">
+<title>Set up your project · CouncilBase</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/setup/setup.css">
+<script src="/setup/setup.js" defer></script>
+</head>
+<body>
+<header class="masthead">
+  <a class="brand" href="/"><img src="/icon.svg" alt="" width="28" height="28">CouncilBase</a>
+  <nav aria-label="Primary"><a class="nav-cta" href="https://github.com/TomasPabloFerreira/CouncilBase">GitHub ↗</a></nav>
+</header>
+<main class="setup">
+  <p class="kicker">Self-hosting quickstart</p>
+  <h1>Set up your project.</h1>
+  <p class="intro">One Supabase project per team. One local CouncilBase installation per reviewer.</p>
+  <form id="project-form" hidden>
+    <label for="project">Supabase project reference or URL</label>
+    <div class="entry"><input id="project" autocomplete="off" autocapitalize="off" spellcheck="false" required placeholder="https://your-project.supabase.co" aria-describedby="status"><button class="button" type="submit">Personalize setup</button></div>
+    <p id="status" role="status">The project URL is in the Connect panel of your Supabase dashboard.</p>
+  </form>
+  <section>
+    <h2>1. Get CouncilBase</h2>
+    <p>Each reviewer needs Git, Node.js 26.14.0, pnpm 12.26.0, the GitHub CLI and a signed-in Claude Code or Codex CLI with a subscription.</p>
+    <pre><code>git clone https://github.com/TomasPabloFerreira/CouncilBase.git
+cd CouncilBase
+pnpm install</code></pre>
+  </section>
+  <section>
+    <h2>2. Prepare the team queue</h2>
+    <p>The team admin sets this up once, in a <a href="https://supabase.com/dashboard/new">new Supabase project</a>. From the CouncilBase checkout, use the <a href="https://supabase.com/docs/guides/local-development/cli/getting-started">Supabase CLI</a> to link that project and install the queue schema and organization access policies.</p>
+    <pre><code>supabase login
+supabase init
+supabase link --project-ref <span data-ref>YOUR_PROJECT_REF</span>
+supabase db push</code></pre>
+  </section>
+  <section>
+    <h2>3. Enable GitHub sign-in</h2>
+    <p>The admin creates a <a href="https://github.com/settings/applications/new">GitHub OAuth App</a> with homepage <code>http://127.0.0.1:5860</code> and this authorization callback URL.</p>
+    <pre><code>https://<span data-ref>YOUR_PROJECT_REF</span>.supabase.co/auth/v1/callback</code></pre>
+    <p>In <a data-dashboard="auth/providers" href="https://supabase.com/dashboard">Supabase Auth providers</a>, enable GitHub and save the OAuth client ID and secret. In <a data-dashboard="auth/url-configuration" href="https://supabase.com/dashboard">URL Configuration</a>, set the Site URL to <code>http://127.0.0.1:5860</code> and allow <code>http://127.0.0.1:5860/</code> as a redirect URL.</p>
+  </section>
+  <section>
+    <h2>4. Start your local reviewer</h2>
+    <p>Each reviewer runs the setup command in their checkout with the same project reference and its <a data-dashboard="settings/api-keys" href="https://supabase.com/dashboard">publishable key</a>. The GitHub CLI account must match the account used to sign in to CouncilBase.</p>
+    <pre><code>pnpm setup:project
+gh auth login
+pnpm dev</code></pre>
+    <p>Open the local pairing URL printed at startup to connect this browser. The first reviewer creates an organization and grants access in <strong>Team access</strong>. Members can then take a PR and select their models.</p>
+    <a class="reference" href="https://github.com/TomasPabloFerreira/CouncilBase#local-setup">Repository setup guide ↗</a>
+  </section>
+</main>
+</body>
+</html>

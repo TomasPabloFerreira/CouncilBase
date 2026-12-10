@@ -5,7 +5,10 @@ import { useCallback, useEffect, useState } from "react";
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY || councilProject.publishableKey;
 export const supabase = key
   ? createClient(import.meta.env.VITE_SUPABASE_URL || councilProject.url, key, {
-      auth: { flowType: "pkce", storageKey: "councilbase-session" },
+      auth: {
+        flowType: "pkce",
+        storageKey: import.meta.env.VITE_COUNCILBASE_AUTH_STORAGE_KEY || "councilbase-session",
+      },
     })
   : null;
 
