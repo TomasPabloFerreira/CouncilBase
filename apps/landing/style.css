@@ -211,6 +211,12 @@ h1 .rivals { display: block; margin-top: .12em; }
 .add { background: color-mix(in srgb, var(--open) 14%, transparent); }
 
 
+.demo { padding-bottom: clamp(44px, 6vw, 80px); }
+.demo header { display: flex; align-items: baseline; gap: 14px; margin-bottom: 18px; }
+.demo h2 { font-size: clamp(32px, 4vw, 52px); line-height: 1; }
+.demo header span { font: 12px var(--mono); white-space: nowrap; color: var(--ink-2); }
+.demo video { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--paper-2); }
+
 .compare { padding-block: clamp(56px, 7vw, 96px); border-top: 1px solid var(--ink); }
 .compare h2 { font-size: clamp(38px, 4.6vw, 64px); line-height: 1; letter-spacing: -.02em; margin-bottom: 28px; }
 
