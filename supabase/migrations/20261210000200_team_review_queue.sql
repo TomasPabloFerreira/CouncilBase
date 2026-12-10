@@ -107,7 +107,7 @@ alter table public.reviews
   add column pr_author text check (pr_author ~ '^[A-Za-z0-9][A-Za-z0-9-]{0,38}(\[bot\])?$'),
   add column created_by_login text,
   add column claimed_by_login text,
-  add column models text[] not null default array['codex','claude'] check (cardinality(models) between 1 and 3),
+  add column models text[] not null default '{}'::text[] check (cardinality(models) between 0 and 3),
   add column effort text not null default 'medium' check (effort in ('medium','high')),
   add column tolerance text not null default 'medium' check (tolerance in ('low','medium','high')),
   alter column min_rounds set default 2,
@@ -204,32 +204,35 @@ begin
   if not found or not (r.status = 'queued' or (r.status in ('running','publishing') and r.lease_expires_at <= now())) then
     raise exception 'Review unavailable';
   end if;
-  if r.status = 'queued' then
+  if r.status = 'queued' or cardinality(r.models) = 0 then
     if jsonb_typeof(p_config) is distinct from 'object' or
       (p_config - array['models','fix_mode','effort','tolerance','min_rounds','max_rounds']) <> '{}'::jsonb then
       raise exception 'Invalid council settings';
     end if;
-    selected_models := r.models;
-    if p_config ? 'models' then
-      if jsonb_typeof(p_config->'models') is distinct from 'array' then raise exception 'Invalid model list'; end if;
-      if exists (select 1 from jsonb_array_elements(p_config->'models') m where jsonb_typeof(m) <> 'string') then
-        raise exception 'Expected model names';
-      end if;
-      selected_models := array(select trim(m) from jsonb_array_elements_text(p_config->'models') m);
-      if cardinality(selected_models) not between 1 and 3 or
-        (select count(distinct lower(m)) from unnest(selected_models) m) <> cardinality(selected_models) or
-        exists (select 1 from unnest(selected_models) m where m !~ '^[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}$') then
-        raise exception 'Expected one to three distinct model names';
-      end if;
+    if jsonb_typeof(p_config->'models') is distinct from 'array' then
+      raise exception 'Select subscription models before taking a review';
     end if;
-    r.fix_mode := coalesce(p_config->>'fix_mode',r.fix_mode);
-    if r.pr_state <> 'open' and r.fix_mode = 'same_pr' then
-      raise exception 'A closed or merged PR requires a separate fix PR or review only';
+    if exists (select 1 from jsonb_array_elements(p_config->'models') m where jsonb_typeof(m) <> 'string') then
+      raise exception 'Expected model names';
     end if;
-    update public.reviews set models = selected_models,fix_mode = r.fix_mode,
-      effort = coalesce(p_config->>'effort',r.effort),tolerance = coalesce(p_config->>'tolerance',r.tolerance),
-      min_rounds = coalesce((p_config->>'min_rounds')::integer,r.min_rounds),
-      max_rounds = coalesce((p_config->>'max_rounds')::integer,r.max_rounds) where id = r.id;
+    selected_models := array(select trim(m) from jsonb_array_elements_text(p_config->'models') m);
+    if cardinality(selected_models) not between 1 and 3 or
+      (select count(distinct lower(m)) from unnest(selected_models) m) <> cardinality(selected_models) or
+      exists (select 1 from unnest(selected_models) m where m !~ '^(codex|claude)/[a-zA-Z0-9][a-zA-Z0-9._-]{0,75}(\[(1m|200k)\])?$') then
+      raise exception 'Expected one to three distinct Codex or Claude subscription models';
+    end if;
+    if r.status = 'queued' then
+      r.fix_mode := coalesce(p_config->>'fix_mode',r.fix_mode);
+      if r.pr_state <> 'open' and r.fix_mode = 'same_pr' then
+        raise exception 'A closed or merged PR requires a separate fix PR or review only';
+      end if;
+      update public.reviews set models = selected_models,fix_mode = r.fix_mode,
+        effort = coalesce(p_config->>'effort',r.effort),tolerance = coalesce(p_config->>'tolerance',r.tolerance),
+        min_rounds = coalesce((p_config->>'min_rounds')::integer,r.min_rounds),
+        max_rounds = coalesce((p_config->>'max_rounds')::integer,r.max_rounds) where id = r.id;
+    else
+      update public.reviews set models = selected_models where id = r.id;
+    end if;
   end if;
   update public.reviews set claimed_by = auth.uid(),claimed_by_login = council_private.github_login(auth.uid()),
     status = case when status = 'queued' then 'running' else status end, updated_at = now(),
