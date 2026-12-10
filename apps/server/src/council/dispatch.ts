@@ -30,10 +30,36 @@ export async function dispatch(path: URL, authorization: string | undefined, inp
     };
   }
   const repo = path.searchParams.get("repo");
-  const forClient = (pr: { author: string; head: string }) => ({
+  if (path.pathname.endsWith("/recent-pulls")) {
+    let repositories: string[];
+    if (repo) {
+      repositories = [repo];
+    } else {
+      const rows: { repository: string }[] = await api(
+        "/rest/v1/reviews?select=repository&organization_id=eq." +
+          org +
+          "&order=updated_at.desc&limit=100",
+      );
+      repositories = [...new Set(rows.map((row) => row.repository.toLowerCase()))].slice(0, 8);
+    }
+    const pulls = repositories.length ? await github("list_recent_pulls", { repositories }) : [];
+    return { status: 200, data: pulls };
+  }
+  const forClient = (pr: {
+    author: string | null;
+    authorId: number | null;
+    avatarUrl: string | null;
+    head: string;
+  }) => ({
     ...pr,
     headRefOid: pr.head,
-    author: { login: pr.author },
+    author: pr.author
+      ? {
+          login: pr.author,
+          github_id: pr.authorId == null ? null : String(pr.authorId),
+          avatar_url: pr.avatarUrl,
+        }
+      : null,
   });
   if (path.pathname.endsWith("/pulls")) {
     const pulls = await github("list_pull_requests", {

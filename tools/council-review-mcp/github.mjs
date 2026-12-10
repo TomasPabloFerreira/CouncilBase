@@ -13,6 +13,11 @@ const body = { type: "string", minLength: 1, maxLength: 60000 };
 const schema = (properties, required) => ({ type: "object", properties, required, additionalProperties: false });
 
 export const toolDefinitions = [
+  {
+    name: "list_recent_pulls",
+    description: "List the 24 most recently updated PRs across up to eight specified GitHub repositories, including closed and merged PRs.",
+    inputSchema: schema({ repositories: { type: "array", minItems: 1, maxItems: 8, items: repo } }, ["repositories"]),
+  },
   { name: "gh_status", description: "Check local GitHub CLI installation and authentication.", inputSchema: schema({}, []) },
   { name: "pull_metadata", description: "Read one open, closed or merged pull request.", inputSchema: schema({ repo, number }, ["repo", "number"]) },
   { name: "post_result_link", description: "Link a finished council publication from the original PR.", inputSchema: schema({ repo, number, expectedHead, reviewId, body }, ["repo", "number", "expectedHead", "reviewId", "body"]) },
@@ -76,7 +81,7 @@ function localEnvironment() {
   return env;
 }
 
-function github(path, { method = "GET", data, diff = false, jq } = {}) {
+function github(path, { method = "GET", data, diff = false, jq, allowMissingRepositories = false } = {}) {
   const args = ["api", "--hostname", "github.com", "--method", method, path];
   if (jq) args.push("--jq", jq);
   if (diff) args.push("-H", "Accept: application/vnd.github.diff");
@@ -103,8 +108,17 @@ function github(path, { method = "GET", data, diff = false, jq } = {}) {
     });
     child.stderr.on("data", chunk => { error = (error + chunk).slice(-2000); });
     child.on("close", code => {
-      if (code !== 0) return reject(new Error(error.trim() || "GitHub request failed."));
       const result = Buffer.concat(chunks).toString("utf8");
+      if (code !== 0) {
+        if (allowMissingRepositories) {
+          try {
+            const partial = JSON.parse(result);
+            if (partial.errors?.length && partial.errors.every(item => item.type === "NOT_FOUND") &&
+                partial.data && Object.values(partial.data).some(Boolean)) return resolve(partial);
+          } catch {}
+        }
+        return reject(new Error(error.trim() || "GitHub request failed."));
+      }
       try { resolve(diff ? result : JSON.parse(result)); } catch (failure) { reject(failure); }
     });
     child.stdin.end(data === undefined ? undefined : JSON.stringify(data));
@@ -113,10 +127,40 @@ function github(path, { method = "GET", data, diff = false, jq } = {}) {
 
 function metadata(pr) {
   return {
-    number: pr.number, title: pr.title, url: pr.html_url, author: pr.user.login,
+    number: pr.number, title: pr.title, url: pr.html_url, author: pr.user?.login ?? null,
+    repository: pr.base.repo.full_name, authorId: pr.user?.id ?? null, avatarUrl: pr.user?.avatar_url ?? null,
+    createdAt: pr.created_at,
     head: pr.head.sha, headRef: pr.head.ref, base: pr.base.sha, baseRef: pr.base.ref,
     state: pr.merged_at ? "merged" : pr.state, draft: pr.draft, updatedAt: pr.updated_at,
   };
+}
+
+export async function listRecentPulls(repositories, read = github) {
+  requireValue(Array.isArray(repositories) && repositories.length >= 1 && repositories.length <= 8 &&
+    repositories.every(validRepo), "Expected one to eight repository names.");
+  const sources = [...new Set(repositories.map(repository => repository.toLowerCase()))];
+  const fields = sources.map((repository, index) => {
+    const [owner, name] = repository.split("/");
+    return `r${index}: repository(owner: ${JSON.stringify(owner)}, name: ${JSON.stringify(name)}) {
+      nameWithOwner
+      pullRequests(first: 24, orderBy: { field: UPDATED_AT, direction: DESC }) { nodes { ...RecentPull } }
+    }`;
+  });
+  const query = `query RecentPulls { ${fields.join("\n")} }
+    fragment RecentPull on PullRequest {
+      number title url headRefOid state createdAt updatedAt
+      author { login avatarUrl(size: 80) ... on User { databaseId } ... on Bot { databaseId } }
+    }`;
+  const { data } = await read("graphql", { method: "POST", data: { query }, allowMissingRepositories: sources.length > 1 });
+  const pulls = Object.values(data).flatMap(repository => (repository?.pullRequests.nodes ?? []).map(pr => ({
+    repository: repository.nameWithOwner, number: pr.number, title: pr.title, url: pr.url, headRefOid: pr.headRefOid,
+    state: pr.state.toLowerCase(), createdAt: pr.createdAt, updatedAt: pr.updatedAt,
+    author: pr.author ? {
+      login: pr.author.login, github_id: pr.author.databaseId == null ? null : String(pr.author.databaseId),
+      avatar_url: pr.author.avatarUrl,
+    } : null,
+  })));
+  return pulls.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.url.localeCompare(b.url)).slice(0, 24);
 }
 
 function validateFiles(files) {
@@ -281,6 +325,7 @@ async function commitChanges(repositoryNameWithOwner, branchName, expectedHeadOi
 
 export async function callTool(name, args) {
   requireValue(toolDefinitions.some(tool => tool.name === name), "Unknown tool.");
+  if (name === "list_recent_pulls") return listRecentPulls(args?.repositories);
   if (name === "gh_status") {
     try { await promisify(execFile)("gh", ["--version"], { timeout: 5000, env: localEnvironment() }); }
     catch { return { installed: false, authenticated: false }; }

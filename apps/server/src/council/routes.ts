@@ -37,6 +37,7 @@ const handler = Effect.gen(function* () {
 
 export const councilRoutes = Layer.mergeAll(
   HttpRouter.add("GET", "/api/council/pulls", handler),
+  HttpRouter.add("GET", "/api/council/recent-pulls", handler),
   HttpRouter.add("GET", "/api/council/user", handler),
   HttpRouter.add("GET", "/api/council/gh", handler),
   HttpRouter.add("GET", "/api/council/pull", handler),
