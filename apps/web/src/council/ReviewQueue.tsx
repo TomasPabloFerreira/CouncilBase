@@ -1,28 +1,34 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { GitPullRequest, RefreshCw } from "lucide-react";
+import { GitPullRequest } from "lucide-react";
 import { T, useGT } from "gt-react";
+import { Input } from "../components/ui/input";
+import { CouncilHomeView, type HomeSummary, type HomePull } from "./CouncilHomeView";
+import { proposePull } from "./proposePull";
+import { recentPullAction, pullHeadKey } from "./recentPullActions";
 import { Button } from "../components/ui/button";
-import { database, rpc, useAction, useRecords, type Review } from "./client";
+import {
+  bridge,
+  database,
+  rpc,
+  useAction,
+  useRecords,
+  type Review,
+  type RecentPullRequest,
+} from "./client";
 import { useCouncilAccount } from "./Session";
 import { Notice } from "./Notice";
 import { TakeReview } from "./TakeReview";
 import { openReviewThread } from "./openReviewThread";
 
-interface Summary {
-  pending: number;
-  active: number;
-  fixes: number;
-  merged_unreviewed: number;
-  reviewers: { login: string; active: number; completed: number }[];
-}
 interface Activity {
   id: number;
   actor_login: string | null;
   review_id: string;
   kind: string;
   created_at: string;
-  payload: { url?: string; round_number?: number; repository?: string; pr_number?: number };
+  actor_github_id?: string | null;
+  payload?: { url?: string; round_number?: number; repository?: string; pr_number?: number } | null;
 }
 const groups = {
   pending: ["queued"],
@@ -30,6 +36,9 @@ const groups = {
   past: ["completed", "exhausted", "failed"],
 };
 type Group = keyof typeof groups;
+const projection =
+  "id,repository,pr_number,head_sha,pr_title,pr_state,pr_author,status,claimed_by,claimed_by_login,lease_expires_at,round_count,min_rounds,max_rounds,fix_mode,result,created_at";
+type QueueReview = Review & { head_sha: string };
 
 export function ReviewQueue({ org }: { org: string }) {
   const gt = useGT();
@@ -39,13 +48,57 @@ export function ReviewQueue({ org }: { org: string }) {
   const { userId } = useCouncilAccount();
   const navigate = useNavigate();
   const action = useAction();
+  const [filter, setFilter] = useState("");
+  const [repository, setRepository] = useState("");
+  const [expanded, setExpanded] = useState<QueueReview | null>(null);
+  const recentLoad = useCallback(
+    async (signal: AbortSignal) => {
+      const query = new URLSearchParams({ org, ...(repository && { repo: repository }) });
+      const pulls = await bridge<RecentPullRequest[]>("recent-pulls?" + query, undefined, signal);
+      return {
+        repository,
+        pulls: pulls.filter(
+          (pr) =>
+            typeof pr?.repository === "string" &&
+            pr.repository &&
+            Number.isSafeInteger(pr.number) &&
+            pr.number > 0,
+        ),
+      };
+    },
+    [org, repository],
+  );
+  const recent = useRecords(recentLoad, 120000);
+  const recentRows = recent.result?.repository === repository ? recent.result.pulls : undefined;
+  const matchesLoad = useCallback(
+    async (signal: AbortSignal) => {
+      const hashes = [...new Set(recentRows?.map((pr) => pr.headRefOid).filter(Boolean))];
+      const matches = new Map<string, QueueReview>();
+      if (!hashes.length) return { rows: recentRows, matches };
+      const { data, error } = await database()
+        .from("reviews")
+        .select(projection)
+        .eq("organization_id", org)
+        .in("head_sha", hashes)
+        .order("created_at", { ascending: false })
+        .abortSignal(signal);
+      if (error) throw error;
+      for (const row of data as QueueReview[]) {
+        const key = pullHeadKey(row.repository, row.pr_number, row.head_sha);
+        if (!matches.has(key)) matches.set(key, row);
+      }
+      return { rows: recentRows, matches };
+    },
+    [org, recentRows],
+  );
+  const matches = useRecords(matchesLoad);
+  const refreshMatches = matches.refresh;
+  const indexed = matches.result?.rows === recentRows ? matches.result?.matches : undefined;
   const load = useCallback(
     async (signal: AbortSignal) => {
       const rows = database()
         .from("reviews")
-        .select(
-          "id,repository,pr_number,pr_title,pr_state,pr_author,status,claimed_by,claimed_by_login,lease_expires_at,round_count,min_rounds,max_rounds,fix_mode,result,created_at",
-        )
+        .select(projection)
         .eq("organization_id", org)
         .in("status", groups[group])
         .order("created_at", { ascending: false })
@@ -54,7 +107,7 @@ export function ReviewQueue({ org }: { org: string }) {
         .abortSignal(signal);
       const events = database()
         .from("review_events")
-        .select("id,review_id,kind,actor_login,created_at,payload")
+        .select("*")
         .eq("organization_id", org)
         .order("id", { ascending: false })
         .limit(12)
@@ -62,7 +115,7 @@ export function ReviewQueue({ org }: { org: string }) {
       const [reviews, activity, summary] = await Promise.all([
         rows,
         events,
-        rpc<Summary>("queue_summary", { p_organization_id: org }),
+        rpc<HomeSummary>("queue_summary", { p_organization_id: org }),
       ]);
       if (reviews.error) throw reviews.error;
       if (activity.error) throw activity.error;
@@ -88,15 +141,21 @@ export function ReviewQueue({ org }: { org: string }) {
           table: "review_events",
           filter: `organization_id=eq.${org}`,
         },
-        refresh,
+        () => {
+          refresh();
+          refreshMatches();
+        },
       )
       .subscribe((state) => {
-        if (state === "SUBSCRIBED") refresh();
+        if (state === "SUBSCRIBED") {
+          refresh();
+          refreshMatches();
+        }
       });
     return () => {
       void database().removeChannel(channel);
     };
-  }, [org, refresh]);
+  }, [org, refresh, refreshMatches]);
   const rows = result?.group === group && result.page === page ? result.reviews : undefined;
   const summary = result?.summary;
   const labels: Record<Group, string> = {
@@ -104,44 +163,127 @@ export function ReviewQueue({ org }: { org: string }) {
     active: gt`In council`,
     past: gt`Past reviews`,
   };
-  const names: Record<string, string> = {
-    queued: gt`Added to the queue`,
-    claimed: gt`Took a review`,
-    round_finished: gt`Finished a round`,
-    fix_opened: gt`Opened a fix`,
-    fix_applied: gt`Applied a fix`,
-    finished: gt`Finished a review`,
-    failed: gt`Review failed`,
-  };
+  const homePulls = recentRows?.map((pr) => ({
+    repository: pr.repository,
+    number: pr.number,
+    title: pr.title,
+    authorLogin: pr.author?.login,
+    authorId: pr.author?.github_id,
+    state: pr.state,
+    updatedAt: pr.updatedAt,
+    action: !pr.headRefOid
+      ? ("view" as const)
+      : recentPullAction(
+          indexed?.get(pullHeadKey(pr.repository, pr.number, pr.headRefOid)),
+          userId,
+          Date.now(),
+        ),
+  }));
+  async function selectPull(pull: HomePull) {
+    const pr = recentRows?.find(
+      (row) => row.repository === pull.repository && row.number === pull.number,
+    );
+    if (!pr) return;
+    let row = indexed?.get(pullHeadKey(pr.repository, pr.number, pr.headRefOid));
+    if (!row) {
+      const reviewId = await proposePull(org, pr.repository, pr);
+      const { data, error } = await database()
+        .from("reviews")
+        .select(projection)
+        .eq("organization_id", org)
+        .eq("id", reviewId)
+        .single();
+      if (error) throw error;
+      row = data as QueueReview;
+      refresh();
+      refreshMatches();
+    }
+    const choice = recentPullAction(row, userId, Date.now());
+    if (choice === "resume") {
+      const params = await openReviewThread(row.id);
+      await navigate({ to: "/$environmentId/$threadId", params });
+      return;
+    }
+    setExpanded(choice === "configure" && expanded?.id !== row.id ? row : null);
+  }
+  const selectedReview = expanded
+    ? (indexed?.get(pullHeadKey(expanded.repository, expanded.pr_number, expanded.head_sha)) ??
+      expanded)
+    : null;
+  const expandKey =
+    selectedReview && recentPullAction(selectedReview, userId, Date.now()) === "configure"
+      ? selectedReview.repository.toLowerCase() + "#" + selectedReview.pr_number
+      : undefined;
   return (
-    <section>
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-semibold tracking-tight">
-          <T>Review queue</T>
-        </h1>
-        <Button variant="outline" size="sm" onClick={refresh}>
-          <RefreshCw />
-          <T>Refresh</T>
-        </Button>
-      </div>
-      <Notice>{error || action.error}</Notice>
-      <dl className="my-6 grid grid-cols-2 divide-x divide-border rounded-lg border border-border sm:grid-cols-4">
-        {(
-          [
-            [gt`Pending`, summary?.pending],
-            [gt`In council`, summary?.active],
-            [gt`Fixes`, summary?.fixes],
-            [gt`Merged without review`, summary?.merged_unreviewed],
-          ] as const
-        ).map(([label, value]) => (
-          <div key={label} className="p-4">
-            <dt className="text-xs text-muted-foreground">{label}</dt>
-            <dd className="mt-1 text-2xl font-semibold tabular-nums">{value ?? "—"}</dd>
-          </div>
-        ))}
-      </dl>
+    <CouncilHomeView
+      summary={summary}
+      activity={result?.activity.map((event) => ({
+        id: event.id,
+        kind: event.kind,
+        actorLogin: event.actor_login,
+        actorId: event.actor_github_id,
+        occurredAt: event.created_at,
+        repository: event.payload?.repository,
+        prNumber: event.payload?.pr_number,
+        round: event.payload?.round_number,
+        fixUrl: event.payload?.url,
+      }))}
+      pulls={homePulls}
+      busy={action.busy || !indexed || Boolean(matches.error)}
+      onSelectPull={(pr) => void action.run(() => selectPull(pr))}
+      onRefresh={() => {
+        refresh();
+        recent.refresh();
+        refreshMatches();
+      }}
+      activityError={error}
+      pullsError={recent.error}
+      expandedPull={expandKey}
+      renderPullDetail={() =>
+        selectedReview && (
+          <TakeReview
+            key={selectedReview.id}
+            org={org}
+            review={selectedReview}
+            onClaimed={() => {
+              setExpanded(null);
+              refreshMatches();
+              refresh();
+            }}
+          />
+        )
+      }
+      pullControls={
+        <form
+          className="flex items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setExpanded(null);
+            const next = filter.trim();
+            if (next === repository) recent.refresh();
+            else setRepository(next);
+          }}
+        >
+          <Input
+            size="compact"
+            aria-label={gt`Repository`}
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            placeholder="owner/repository"
+            pattern="[A-Za-z0-9_.\-]+/[A-Za-z0-9_.\-]+"
+          />
+          <Button variant="outline" size="compact" type="submit">
+            <T>Filter</T>
+          </Button>
+        </form>
+      }
+    >
+      <Notice>{error || action.error || matches.error || recent.error}</Notice>
       <div className="grid gap-8 xl:grid-cols-[minmax(0,2fr)_minmax(15rem,1fr)]">
         <div>
+          <h2 className="mb-3 font-semibold">
+            <T>Review history</T>
+          </h2>
           <nav className="flex flex-wrap gap-2 border-b border-border pb-3">
             {(Object.keys(groups) as Group[]).map((key) => (
               <Button
@@ -272,40 +414,6 @@ export function ReviewQueue({ org }: { org: string }) {
         </div>
         <aside className="space-y-6">
           <section>
-            <h2 className="mb-3 font-semibold">
-              <T>Recent activity</T>
-            </h2>
-            {result?.activity.length === 0 && (
-              <p className="text-sm text-muted-foreground">
-                <T>No activity yet.</T>
-              </p>
-            )}
-            <ol className="space-y-3">
-              {result?.activity.map((event) => (
-                <li key={event.id} className="text-sm">
-                  <span>{names[event.kind] ?? event.kind}</span>{" "}
-                  {event.actor_login && ` · @${event.actor_login}`}
-                  {event.payload.round_number && ` · #${event.payload.round_number}`}
-                  {event.payload.url?.startsWith("https://github.com/") && (
-                    <a
-                      className="ml-2 underline"
-                      rel="noreferrer"
-                      target="_blank"
-                      href={event.payload.url}
-                    >
-                      <T>View fix</T>
-                    </a>
-                  )}
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {event.payload.repository &&
-                      `${event.payload.repository} #${event.payload.pr_number} · `}
-                    {new Date(event.created_at).toLocaleString()}
-                  </p>
-                </li>
-              ))}
-            </ol>
-          </section>
-          <section>
             <h2 className="mb-2 font-semibold">
               <T>Reviews by person</T>
             </h2>
@@ -341,6 +449,6 @@ export function ReviewQueue({ org }: { org: string }) {
           </section>
         </aside>
       </div>
-    </section>
+    </CouncilHomeView>
   );
 }

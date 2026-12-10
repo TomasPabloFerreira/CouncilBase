@@ -3,8 +3,10 @@ import { ArrowUpRight, GitPullRequest } from "lucide-react";
 import { T } from "gt-react";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
+import { proposePull } from "./proposePull";
+import { GitHubIdentity } from "./CouncilHomeView";
 import { Notice } from "./Notice";
-import { bridge, rpc, useAction, useRecords, type PullRequest } from "./client";
+import { bridge, useAction, useRecords, type PullRequest } from "./client";
 
 export { ReviewQueue } from "./ReviewQueue";
 
@@ -126,8 +128,9 @@ function PullList({
                 >
                   {pr.title} <ArrowUpRight className="inline size-3" />
                 </a>
-                <div className="mt-1 text-xs text-muted-foreground">
-                  #{pr.number} · {pr.state} · {pr.author?.login ?? "GitHub"} ·{" "}
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  #{pr.number} · {pr.state} ·{" "}
+                  <GitHubIdentity login={pr.author?.login} id={pr.author?.github_id} /> ·{" "}
                   <code>{pr.headRefOid.slice(0, 7)}</code>
                 </div>
               </div>
@@ -137,16 +140,7 @@ function PullList({
                 disabled={action.busy}
                 onClick={() =>
                   void action.run(async () => {
-                    await rpc("propose_review", {
-                      p_organization_id: org,
-                      p_repository: repo,
-                      p_pr_number: pr.number,
-                      p_head_sha: pr.headRefOid,
-                      p_pr_title: pr.title,
-                      p_pr_url: pr.url,
-                      p_pr_author: pr.author?.login ?? null,
-                      p_pr_state: pr.state,
-                    });
+                    await proposePull(org, repo, pr);
                     onQueued();
                   })
                 }
