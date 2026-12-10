@@ -107,7 +107,28 @@ nav .nav-cta { color: var(--ink); border: 1px solid var(--ink); border-radius: 9
 .kicker { margin: 0 0 18px; font: 500 12px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); }
 
 h1 { font-size: clamp(44px, 5.4vw, 80px); line-height: .95; letter-spacing: -.025em; }
-h1 em { display: block; }
+h1 .rivals { display: block; margin-top: .12em; }
+.rivals em { font-size: .64em; color: var(--ink-2); }
+.wordmark { display: inline-block; width: auto; max-width: 100%; vertical-align: middle; }
+.crossed { position: relative; display: inline-block; vertical-align: baseline; line-height: .82; }
+.crossed .greptile { width: 3.05em; }
+.crossed .coderabbit { width: 4.1em; }
+.crossed::after {
+  content: "";
+  position: absolute;
+  inset: 56% -1% auto 20%;
+  height: .046em;
+  background: var(--accent);
+  border-radius: 50%;
+  transform: rotate(-5deg);
+  pointer-events: none;
+}
+.h2h .wordmark { width: 106px; }
+.h2h .coderabbit { width: 128px; }
+.source-mark { vertical-align: -.16em; width: 1.05em; height: 1.05em; object-fit: contain; margin-right: .35em; }
+@media (prefers-color-scheme: dark) {
+  .wordmark.greptile, .source-mark[src$="greptile-mark.svg"] { filter: brightness(0) invert(1); }
+}
 
 .lede { max-width: 30em; margin: 18px 0 24px; font-size: 17px; color: var(--ink-2); }
 .lede strong { color: var(--ink); font-weight: 600; background: linear-gradient(transparent 62%, color-mix(in srgb, var(--accent) 28%, transparent) 0); }
@@ -399,16 +420,27 @@ footer {
   .s::before { width: 40px; }
   .original { grid-template-columns: 1fr; order: 2; }
   .specimen-note { order: 3; }
-  .h2h .head { display: none; }
+  .h2h .head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .h2h .row { grid-template-columns: 1fr; padding-bottom: 8px; }
   .h2h .row > *, .h2h .row > * + * { padding: 10px 14px; }
   .h2h [role="rowheader"] { padding: 18px 0 6px; }
   .h2h [role="cell"]::before { display: block; margin-bottom: 4px; font: 500 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
-  .h2h [role="cell"]:nth-child(2)::before { content: "CodeRabbit"; }
-  .h2h [role="cell"]:nth-child(3)::before { content: "Greptile"; }
+  .h2h [role="cell"]:nth-child(2)::before, .h2h [role="cell"]:nth-child(3)::before {
+    content: "";
+    height: 20px;
+    margin-bottom: 7px;
+    background: var(--mobile-brand) left center / auto 100% no-repeat;
+  }
+  .h2h [role="cell"]:nth-child(2) { --mobile-brand: url("/brands/coderabbit.svg"); }
+  .h2h [role="cell"]:nth-child(3) { --mobile-brand: url("/brands/greptile.svg"); }
   .h2h [role="cell"]:nth-child(4)::before { content: "CouncilBase"; color: var(--council); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
+}
+
+@media (max-width: 680px) and (prefers-color-scheme: dark) {
+  .h2h [role="cell"]:nth-child(2) { --mobile-brand: url("/brands/coderabbit-white.svg"); }
+  .h2h [role="cell"]:nth-child(3)::before { filter: brightness(0) invert(1); }
 }
