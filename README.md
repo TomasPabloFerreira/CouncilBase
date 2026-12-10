@@ -38,6 +38,10 @@ For administration through MCP, `pnpm mcp:admin claude` or `pnpm mcp:admin codex
 
 In the team’s GitHub OAuth App, the homepage is `http://127.0.0.1:5860` and the authorization callback is `https://YOUR_PROJECT_REF.supabase.co/auth/v1/callback`. In Supabase **Authentication → Sign In / Providers → GitHub**, the administrator enables GitHub and saves the OAuth client ID and secret. The secret belongs only in the provider settings. Under **Authentication → URL Configuration**, the Site URL is `http://127.0.0.1:5860` and the additional redirect URL is `http://127.0.0.1:5860/`. Deployments using a different local origin need that origin in the allowlist. [GitHub OAuth App registration](https://github.com/settings/applications/new) · [Supabase GitHub provider guide](https://supabase.com/docs/guides/auth/social-sign-in/auth-github)
 
+### Open the installed app on macOS
+
+After configuring the checkout, `pnpm install:launcher` installs CouncilBase in the current user’s Applications folder. The **Open installed app** link on the public site opens that launcher through `councilbase://open`. GitHub sign-in, local CLI subscriptions and the team’s Supabase setup are prerequisites for a real review.
+
 ### Start a review
 
 ```sh

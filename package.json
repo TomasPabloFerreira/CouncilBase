@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "prepare": "vp config --no-agent",
+    "install:launcher": "node scripts/install-council-launcher.mjs",
     "setup:project": "node scripts/setup-council-project.mjs",
     "mcp:admin": "node scripts/council-mcp-admin.mjs",
     "dev": "node scripts/council-dev.mjs dev",

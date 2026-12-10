@@ -1,5 +1,6 @@
-import { homedir } from "node:os";
-import { join } from "node:path";
+import * as NodeURL from "node:url";
+import * as NodeOS from "node:os";
+import * as NodePath from "node:path";
 import { projectUrl, readLocalProject } from "./lib/council-project.mjs";
 
 const mode = process.argv[2] ?? "dev";
@@ -24,10 +25,11 @@ for (const key of Object.keys(process.env)) {
 process.argv.splice(
   1,
   process.argv.length - 1,
-  new URL("./dev-runner.ts", import.meta.url).pathname,
+  NodeURL.fileURLToPath(new URL("./dev-runner.ts", import.meta.url)),
   mode,
   "--home-dir",
-  join(homedir(), ".councilbase", "t3"),
+  NodePath.join(NodeOS.homedir(), ".councilbase", "t3"),
   ...process.argv.slice(3),
 );
-await import("./dev-runner.ts");
+const { runDevRunnerCli } = await import("./dev-runner.ts");
+runDevRunnerCli();

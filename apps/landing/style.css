@@ -79,6 +79,8 @@ nav .nav-cta { color: var(--ink); border: 1px solid var(--ink); border-radius: 9
   padding-block: clamp(28px, 4vw, 52px) clamp(48px, 6vw, 80px);
 }
 .hero-copy { grid-area: copy; }
+.launch-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.launch-actions > a + a { font-size: 14px; }
 .specimen { grid-area: spec; }
 
 .kicker { margin: 0 0 18px; font: 500 12px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); }
