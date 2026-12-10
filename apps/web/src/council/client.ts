@@ -32,6 +32,12 @@ export interface PullRequest {
   author: { login: string } | null;
   state: "open" | "closed" | "merged";
 }
+export interface RecentPullRequest extends PullRequest {
+  repository: string;
+  author: { login: string; github_id: string | null; avatar_url: string | null } | null;
+  createdAt: string;
+  updatedAt: string;
+}
 export interface Review {
   id: string;
   repository: string;
