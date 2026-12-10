@@ -19,29 +19,7 @@
   --sans: Inter, system-ui, -apple-system, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, monospace;
   --gutter: clamp(16px, 4vw, 56px);
-  color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #121311;
-    --paper-2: #1a1c18;
-    --card: #191b17;
-    --ink: #ede8dc;
-    --ink-2: #a8a597;
-    --rule: #ede8dc22;
-    --line: #34362f;
-    --accent: #ef6a3f;
-    --council: #6fc29a;
-    --council-soft: #1f3a2d;
-    --open: #3fb950;
-    --draft: #8b949e;
-    --track: #ede8dc1a;
-    --opus: #e58a68;
-    --sonnet: #d6a85a;
-    --codex: #6f9fe6;
-    color-scheme: dark;
-  }
+  color-scheme: only light;
 }
 
 * { box-sizing: border-box; }
@@ -125,10 +103,6 @@ h1 .rivals { display: block; margin-top: .12em; }
 .h2h .wordmark { width: 106px; }
 .h2h .coderabbit { width: 128px; }
 .source-mark { vertical-align: -.16em; width: 1.05em; height: 1.05em; object-fit: contain; margin-right: .35em; }
-@media (prefers-color-scheme: dark) {
-  .wordmark.greptile, .source-mark[src$="greptile-mark.svg"] { filter: brightness(0) invert(1); }
-}
-
 .lede { max-width: 30em; margin: 18px 0 24px; font-size: 17px; color: var(--ink-2); }
 .lede strong { color: var(--ink); font-weight: 600; background: linear-gradient(transparent 62%, color-mix(in srgb, var(--accent) 28%, transparent) 0); }
 
@@ -317,9 +291,4 @@ footer {
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
-}
-
-@media (max-width: 680px) and (prefers-color-scheme: dark) {
-  .h2h [role="cell"]:nth-child(2) { --mobile-brand: url("/brands/coderabbit-white.svg"); }
-  .h2h [role="cell"]:nth-child(3)::before { filter: brightness(0) invert(1); }
 }
