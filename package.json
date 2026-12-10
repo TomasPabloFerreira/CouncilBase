@@ -4,6 +4,8 @@
   "type": "module",
   "scripts": {
     "prepare": "vp config --no-agent",
+    "setup:project": "node scripts/setup-council-project.mjs",
+    "mcp:admin": "node scripts/council-mcp-admin.mjs",
     "dev": "node scripts/council-dev.mjs dev",
     "profile:startup": "node scripts/profile-startup.mjs",
     "dev:share": "node scripts/council-dev.mjs dev --share",

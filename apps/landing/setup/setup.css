@@ -1,0 +1,15 @@
+.setup { max-width: 820px; margin: 0 auto; padding: clamp(38px, 6vw, 84px) 22px 80px; }
+.setup h1 { font-size: clamp(48px, 7vw, 84px); }
+.setup .intro { margin: 16px 0 28px; font-size: 20px; color: var(--ink-2); }
+.setup form { padding: 20px; border: 1px solid var(--line); background: var(--card); border-radius: 9px; }
+.setup label { font-size: 14px; font-weight: 600; }
+.entry { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.entry input { flex: 1 1 230px; min-width: 0; border: 1px solid var(--line); border-radius: 4px; padding: 12px; font: 15px var(--mono); }
+.entry button { border: none; cursor: pointer; }
+#status { margin: 8px 0 0; color: var(--ink-2); font-size: 13px; }
+.setup section { padding: 24px 0; border-bottom: 1px solid var(--rule); }
+.setup section h2 { font-size: 32px; line-height: 1.15; }
+.setup section p { color: var(--ink-2); }
+.setup pre { margin: 12px 0; padding: 16px; overflow-x: auto; border-radius: 6px; background: var(--paper-2); }
+.setup pre code { background: none; padding: 0; font: 14px/1.6 var(--mono); }
+.setup .reference { display: inline-block; margin-top: 5px; }
