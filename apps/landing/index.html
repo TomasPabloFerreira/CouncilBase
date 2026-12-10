@@ -29,74 +29,30 @@
     <input class="sr-radio" type="radio" name="outcome" id="o-draft" value="draft">
 
     <div class="hero-copy">
-      <p class="kicker">Open-source council code review</p>
+      <p class="kicker">Open-source code review</p>
       <h1 id="hero-title">Stop paying for <span class="rivals"><span class="crossed"><img class="wordmark greptile" src="/brands/greptile.svg" alt="Greptile"></span> <em>and</em> <span class="crossed"><picture><source media="(prefers-color-scheme: dark)" srcset="/brands/coderabbit-white.svg"><img class="wordmark coderabbit" src="/brands/coderabbit.svg" alt="CodeRabbit"></picture></span>.</span></h1>
-      <p class="lede"><strong>$0 CouncilBase review fee</strong> with the AI subscriptions you already have. Your models review the diff, critique the fix and put their votes in the PR.</p>
+      <p class="lede"><strong>$0 CouncilBase review fee</strong> on your existing AI subscriptions. Your models review, fix and critique together.</p>
       <a class="button" href="https://github.com/TomasPabloFerreira/CouncilBase">Explore the repository <span aria-hidden="true">↗</span></a>
     </div>
 
-    <fieldset class="switch">
-      <legend>PR outcome</legend>
+    <div class="specimen" id="council">
+      <article id="fix-pr" tabindex="-1" aria-labelledby="fix-title">
+        <header class="sample-head"><span>Illustrative PR · #483</span><span class="verdict when-consensus">Open</span><span class="verdict when-draft">Draft</span></header>
+        <h2 id="fix-title">Council review</h2>
+        <p class="sample-title">Fix the rate limiter’s window boundary.</p>
+            <fieldset class="switch">
+      <legend>Example outcome</legend>
       <label for="o-consensus"><span class="dot ok" aria-hidden="true"></span>Consensus</label>
       <label for="o-draft"><span class="dot draft" aria-hidden="true"></span>No consensus</label>
     </fieldset>
-
-    <div class="flow-panel">
-      <ol class="flow" aria-label="How the council handles a pull request">
-        <li>
-          <span class="step">Review</span>
-          <p>Each model reads the diff on its own.</p>
-          <div class="seats" aria-hidden="true"><i class="m-opus">Opus</i><i class="m-sonnet">Sonnet</i><i class="m-codex">Codex</i></div>
-        </li>
-        <li>
-          <span class="step">Isolated fix</span>
-          <p>The proposed change lives in its own worktree.</p>
-          <div class="tree" aria-hidden="true"><b></b><b class="fork"></b></div>
-        </li>
-        <li>
-          <span class="step">Independent critique <span class="round when-consensus">round 2 of 3</span><span class="round when-draft">round 3 of 3</span></span>
-          <p>Each model agrees or objects and can record a score out of 10.</p>
-          <div class="votes when-consensus" aria-hidden="true"><i class="m-opus">Opus <b>9</b></i><i class="m-sonnet">Sonnet <b>8</b></i><i class="m-codex">Codex <b>9</b></i></div>
-          <div class="votes when-draft" aria-hidden="true"><i class="m-opus">Opus <b>8</b></i><i class="m-sonnet no">Sonnet <b>—</b></i><i class="m-codex">Codex <b>7</b></i></div>
-        </li>
-        <li class="outcome">
-          <span class="step when-consensus">Consensus</span>
-          <span class="step when-draft">Round limit</span>
-          <p class="when-consensus">All three agree in round 2. The fix PR opens ready for review.</p>
-          <p class="when-draft">Claude Sonnet still objects after round 3. The fix PR opens as a draft.</p>
-        </li>
-      </ol>
-    </div>
-
-    <div class="specimen" id="council" tabindex="-1">
-      <p class="specimen-label"><span>Illustrative example</span> Sample PR and scores.</p>
-
-      <article class="gh original" id="original-pr" aria-label="Original pull request, illustrative">
-        <header>
-          <span class="state open">Open</span>
-          <h2>Add sliding-window rate limiter <span>#482</span></h2>
-        </header>
-        <p class="meta">example-org/api · <code>feat/rate-limit</code></p>
-        <p class="backlink"><span class="avatar" aria-hidden="true">you</span>Council fix: <a href="#fix-pr">example-org/api#483</a></p>
-      </article>
-
-      <article class="gh fix" id="fix-pr" tabindex="-1" aria-labelledby="fix-title">
-        <header>
-          <span class="state open when-consensus">Open</span>
-          <span class="state draft when-draft">Draft</span>
-          <h2 id="fix-title">Council fix for PR #482 <span>#483</span></h2>
-        </header>
-        <p class="meta"><code>council/fix-482</code> → <code>feat/rate-limit</code> · 1 commit · 1 file</p>
-
-        <div class="comment">
-          <p class="comment-head"><span class="avatar" aria-hidden="true">you</span><b>you</b> opened this through your local <code>gh</code> session</p>
+        <table class="scores when-consensus"><caption class="sr-only">Illustrative model scores out of ten by round</caption><thead><tr><th scope="col">Model</th><th scope="col">Round 1</th><th scope="col">Round 2</th></tr></thead><tbody><tr><th scope="row">Claude Opus</th><td>6</td><td>9</td></tr><tr><th scope="row">Claude Sonnet</th><td><span>no score</span></td><td>8</td></tr><tr><th scope="row">Codex</th><td>5</td><td>9</td></tr></tbody></table>
+        <table class="scores when-draft"><caption class="sr-only">Illustrative model scores out of ten by round</caption><thead><tr><th scope="col">Model</th><th scope="col">Round 1</th><th scope="col">Round 2</th><th scope="col">Round 3</th></tr></thead><tbody><tr><th scope="row">Claude Opus</th><td>6</td><td>7</td><td>8</td></tr><tr><th scope="row">Claude Sonnet</th><td><span>no score</span></td><td>4</td><td><span>no score</span></td></tr><tr><th scope="row">Codex</th><td>5</td><td>8</td><td>7</td></tr></tbody></table>
+        <details class="report"><summary>View PR details</summary>
           <div class="md">
-            <h3>Council review</h3>
-            <p>Original PR: <a href="#original-pr">example-org/api#482</a></p>
-            <p>Reviewed commit: <code>9f3c2a1</code></p>
-            <p class="when-consensus">Decision: <strong class="ok">consensus</strong></p>
-            <p class="when-draft">Decision: <strong class="no">no consensus</strong></p>
-
+            <p>Original PR <a href="#original-pr">#482</a> · Reviewed commit <code>9f3c2a1</code></p>
+            <p>Each model reviews the diff independently. A fix is prepared in an isolated worktree for the next critique.</p>
+            <p class="when-consensus">All three models agree in round two.</p>
+            <p class="when-draft">After three rounds, Sonnet still objects. The fix opens as a draft.</p>
             <table class="when-consensus">
               <caption class="sr-only">Council scores, consensus example. Scores run 0 to 10.</caption>
               <thead><tr><th scope="col">Round</th><th scope="col">Model</th><th scope="col">Score</th></tr></thead>
@@ -109,8 +65,7 @@
                 <tr class="last"><td>2</td><td>codex/gpt</td><td><span class="s" style="--s:9">9</span></td></tr>
               </tbody>
             </table>
-
-            <table class="when-draft">
+<table class="when-draft">
               <caption class="sr-only">Council scores, no-consensus example. Scores run 0 to 10.</caption>
               <thead><tr><th scope="col">Round</th><th scope="col">Model</th><th scope="col">Score</th></tr></thead>
               <tbody>
@@ -125,19 +80,15 @@
                 <tr class="last"><td>3</td><td>codex/gpt</td><td><span class="s" style="--s:7">7</span></td></tr>
               </tbody>
             </table>
-
-            <pre class="when-consensus">Window boundary was off by one: a request at exactly windowMs counted twice.</pre>
-            <pre class="when-draft">Sonnet objects: the reset path after a clock skew is still untested.</pre>
           </div>
-        </div>
-
-        <div class="diff" aria-label="Proposed change, illustrative">
+          <div class="diff" aria-label="Proposed change, illustrative">
           <p class="file">src/limits/window.ts</p>
           <pre><span class="del">- const expired = now - entry.start &gt; windowMs;</span>
 <span class="add">+ const expired = now - entry.start &gt;= windowMs;</span></pre>
         </div>
+          <p class="original-link" id="original-pr">Posted on the original PR #482 · <a href="#fix-pr">See council fix #483</a></p>
+        </details>
       </article>
-      <p class="specimen-note">Missing grades appear as <em>no score</em>.</p>
     </div>
   </section>
 
