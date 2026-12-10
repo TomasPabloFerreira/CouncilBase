@@ -5,18 +5,30 @@ import { dispatch, RequestError } from "./dispatch.ts";
 
 const handler = Effect.gen(function* () {
   const req = yield* HttpServerRequest.HttpServerRequest;
-  const input = req.method === "POST" ? yield* req.json.pipe(Effect.orElseSucceed(() => null)) : null;
-  const result = yield* Effect.tryPromise(() => dispatch(new URL(req.url, "http://localhost"), req.headers.authorization, input)).pipe(
+  const input =
+    req.method === "POST" ? yield* req.json.pipe(Effect.orElseSucceed(() => null)) : null;
+  const result = yield* Effect.tryPromise(() =>
+    dispatch(new URL(req.url, "http://localhost"), req.headers.authorization, input),
+  ).pipe(
     Effect.catch((error) => {
       const cause = error.cause;
-      return Effect.succeed({status: cause instanceof RequestError ? cause.status : 400, data: {error: cause instanceof Error ? cause.message : "Review request failed."}});
-    })
+      return Effect.succeed({
+        status: cause instanceof RequestError ? cause.status : 400,
+        data: { error: cause instanceof Error ? cause.message : "Review request failed." },
+      });
+    }),
   );
-  return HttpServerResponse.jsonUnsafe(result.data, {status: result.status, headers: {"cache-control": "no-store"}});
+  return HttpServerResponse.jsonUnsafe(result.data, {
+    status: result.status,
+    headers: { "cache-control": "no-store" },
+  });
 });
 
 export const councilRoutes = Layer.mergeAll(
   HttpRouter.add("GET", "/api/council/pulls", handler),
   HttpRouter.add("GET", "/api/council/user", handler),
-  HttpRouter.add("POST", "/api/council/run", handler),
+  HttpRouter.add("GET", "/api/council/gh", handler),
+  HttpRouter.add("GET", "/api/council/pull", handler),
+  HttpRouter.add("GET", "/api/council/thread", handler),
+  HttpRouter.add("POST", "/api/council/take", handler),
 );

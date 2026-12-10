@@ -18,13 +18,17 @@ function entrypoint() {
 }
 
 export async function github(name: string, args: Record<string, unknown>) {
-  const child = spawn("node", [entrypoint()], { stdio: ["pipe", "pipe", "ignore"] });
+  const child = spawn(process.execPath, [entrypoint()], {
+    env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
+    stdio: ["pipe", "pipe", "ignore"],
+  });
   const stream = createInterface({ input: child.stdout });
   const lines = stream[Symbol.asyncIterator]();
   child.on("error", () => stream.close());
   child.stdin.on("error", () => stream.close());
   const timer = setTimeout(() => child.kill(), 180_000);
-  const send = (message: object) => child.stdin.write(JSON.stringify({ jsonrpc: "2.0", ...message }) + "\n");
+  const send = (message: object) =>
+    child.stdin.write(JSON.stringify({ jsonrpc: "2.0", ...message }) + "\n");
   async function response() {
     const line = await lines.next();
     if (line.done) throw new Error("GitHub MCP disconnected.");
@@ -33,7 +37,15 @@ export async function github(name: string, args: Record<string, unknown>) {
     return packet.result;
   }
   try {
-    send({ id: 1, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "CouncilBase", version: "1" } } });
+    send({
+      id: 1,
+      method: "initialize",
+      params: {
+        protocolVersion: "2025-11-25",
+        capabilities: {},
+        clientInfo: { name: "CouncilBase", version: "1" },
+      },
+    });
     await response();
     send({ method: "notifications/initialized" });
     send({ id: 2, method: "tools/call", params: { name, arguments: args } });
