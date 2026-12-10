@@ -1,16 +1,21 @@
 import ReactDOM from "react-dom/client";
-import { GTProvider } from "gt-react";
 import "@fontsource-variable/inter";
 import "./index.css";
 
-import { CouncilBase } from "./council/CouncilBase";
-import { initializeI18n } from "./i18n/initializeI18n";
-import { resolveWebLocaleSelection } from "./i18n/locales";
+import { trackKeyboardLayout } from "./keyboardLayout";
+import { startAppServices } from "./appInit";
+import { AppRoot } from "./AppRoot";
+import { whenLocaleReady } from "./i18n/runtime";
+import { chunkLoadState } from "./lib/chunkReloadGuard";
 
-initializeI18n();
-const locale = resolveWebLocaleSelection("system", navigator.languages).catalogLocale;
-export const startup = ReactDOM.createRoot(document.getElementById("root")!).render(
-  <GTProvider locale={locale}>
-    <CouncilBase />
-  </GTProvider>,
-);
+const stopTrackingKeyboardLayout = trackKeyboardLayout();
+import.meta.hot?.dispose(stopTrackingKeyboardLayout);
+const router = startAppServices();
+
+export const startup = router
+  .load()
+  .then(whenLocaleReady)
+  .then(() => {
+    if (chunkLoadState.reloadScheduled) return;
+    ReactDOM.createRoot(document.getElementById("root")!).render(<AppRoot router={router} />);
+  });

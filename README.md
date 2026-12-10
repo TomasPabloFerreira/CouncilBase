@@ -1,18 +1,18 @@
 # CouncilBase
 
-Collaborative council reviews for GitHub pull requests. Developers sign in with GitHub, choose a PR, set the minimum and maximum rounds, and choose review only, a fix on the current PR, or a separate fix PR. The organization owner controls access by GitHub account.
+[Project website](https://councilbase.vercel.app) · [Source repository](https://github.com/TomasPabloFerreira/CouncilBase)
 
-The local worker uses the developer’s ChatGPT and Claude subscriptions. Supabase coordinates membership, claims and review progress. GitHub operations use the local GitHub CLI through the CouncilBase MCP server.
+CouncilBase opens on a shared queue of open and merged GitHub PRs. Taking a review starts a T3 thread with its review ID. The prompter stays available to steer the work. The council uses one to three selected models from local Codex or Claude subscriptions and continues with the models that respond.
 
-## Source build
+Delegates review without tools. A coordinator prepares fixes in an isolated Git worktree. The server evaluates agreement and score dispersion against the selected tolerance and round limits. The queue defaults to 2–10 rounds and accepts 1–20. Reviews can publish findings on the original PR, update the reviewed branch, or open a separate fix PR. An unresolved fix becomes a draft.
 
-The web MVP runs from this checkout with the Node and pnpm versions declared in package.json. The project commands are `pnpm install` and `pnpm dev`. Local prerequisites include GitHub CLI authenticated to the same GitHub account as the browser session, Codex authenticated with ChatGPT, and Claude Code authenticated with a Claude subscription.
+## Local setup
 
-The project configuration includes the public Supabase client key. Deployments require the SQL in supabase/migrations and a GitHub OAuth provider configured in Supabase Auth, with the web origin allowed as a redirect URL. The OAuth app callback is https://rutqnjpmgeadahnpliqf.supabase.co/auth/v1/callback.
+The source build uses the Node and pnpm versions in package.json. The launch commands are `pnpm install` and `pnpm dev`. The default development web port is 5860, with the server on 13900. CouncilBase keeps application state under `~/.councilbase` and disables outgoing analytics by default.
 
-## Project memory
+GitHub sign-in uses Supabase identity scopes. Local gh must be installed and authenticated to the same numeric GitHub identity. Organization admins grant membership by GitHub ID. The shared database stores queue metadata, numeric votes and publication references. Diffs, proposed edits and findings stay on the developer machine or the GitHub publication.
 
-[Decisions and rollout status](docs/councilbase/decisions.md) record the MVP architecture and deployment dependencies.
+Hosting the static website requires only the contents of apps/landing. Running the collaborative app requires the SQL in supabase/migrations, GitHub OAuth enabled in Supabase, and the local web origin allowed for redirects. The bundled project’s GitHub OAuth callback is https://rutqnjpmgeadahnpliqf.supabase.co/auth/v1/callback.
 
 ## Attribution
 
