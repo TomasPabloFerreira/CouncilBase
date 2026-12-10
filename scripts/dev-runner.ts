@@ -1103,7 +1103,7 @@ const cliRuntimeLayer = Layer.mergeAll(
   NetService.layer,
 );
 
-if (import.meta.main) {
+export function runDevRunnerCli() {
   // runMain interrupts (running finalizers such as the --share unmapping) only
   // on SIGINT/SIGTERM; a closed terminal or dropped SSH session sends SIGHUP.
   process.on("SIGHUP", () => process.kill(process.pid, "SIGTERM"));
@@ -1113,3 +1113,5 @@ if (import.meta.main) {
     NodeRuntime.runMain,
   );
 }
+
+if (import.meta.main) runDevRunnerCli();
