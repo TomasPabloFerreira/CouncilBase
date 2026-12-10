@@ -1,5 +1,6 @@
 import { RouterProvider } from "@tanstack/react-router";
 
+import { CouncilSessionGate } from "./council/Session";
 import { ElectronBrowserHost } from "./browser/ElectronBrowserHost";
 import { QuitHoldOverlay } from "./components/QuitHoldOverlay";
 import { I18nProvider } from "./i18n/I18nProvider";
@@ -11,7 +12,9 @@ export function AppRoot({ router }: { readonly router: AppRouter }) {
   return (
     <I18nProvider>
       <AppAtomRegistryProvider>
-        <RouterProvider router={router} />
+        <CouncilSessionGate>
+          <RouterProvider router={router} />
+        </CouncilSessionGate>
         <ElectronBrowserHost />
         <QuitHoldOverlay />
       </AppAtomRegistryProvider>

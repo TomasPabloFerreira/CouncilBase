@@ -167,7 +167,6 @@ import { hasAnyThreadSubagents } from "@t3tools/client-runtime/state/thread-suba
 import { filterSearchableThreads } from "@t3tools/client-runtime/state/thread-search";
 import {
   resolveThreadActionProjectRef,
-  startNewThreadFromContext,
   threadHasStarted,
 } from "../lib/chatThreadActions";
 import {
@@ -1532,62 +1531,6 @@ function OpenCommandPaletteDialog(props: {
   };
 
   const actionItems: Array<CommandPaletteActionItem | CommandPaletteSubmenuItem> = [];
-
-  if (projects.length > 0) {
-    const activeProjectTitle =
-      projectPickerEntries.find((entry) => entry.isPreferred)?.group.displayName ??
-      currentProject?.title ??
-      null;
-
-    if (activeProjectTitle) {
-      actionItems.push({
-        kind: "action",
-        value: "action:new-thread",
-        searchTerms: ["new thread", "chat", "create", "draft"],
-        title: (
-          <T>
-            New thread in{" "}
-            <span className="font-semibold">
-              <Var>{activeProjectTitle}</Var>
-            </span>
-          </T>
-        ),
-        searchTitle: gt`New thread in ${{ project: activeProjectTitle }}`,
-        icon: <SquarePenIcon className={ITEM_ICON_CLASS} />,
-        shortcutCommand: "chat.newLocal",
-        run: async () => {
-          await startNewThreadFromContext({
-            activeDraftThread,
-            activeThread: activeThread ?? undefined,
-            defaultProjectRef,
-            handleNewThread,
-          });
-        },
-      });
-    }
-
-    actionItems.push({
-      kind: "submenu",
-      value: "action:new-thread-in",
-      searchTerms: ["new thread", "project", "pick", "choose", "select"],
-      title: gt`New thread in...`,
-      icon: <SquarePenIcon className={ITEM_ICON_CLASS} />,
-      addonIcon: <SquarePenIcon className={ADDON_ICON_CLASS} />,
-      groups: [{ value: NEW_THREAD_IN_GROUP, label: gt`Projects`, items: projectThreadItems }],
-    });
-  }
-
-  if (scratchTargetEnvironmentId !== null) {
-    actionItems.push({
-      kind: "action",
-      value: "action:new-thread-without-project",
-      searchTerms: ["new thread", "no project", "without project", "none", "chat"],
-      title: gt`New thread without a project`,
-      icon: <MessageSquareDashedIcon className={ITEM_ICON_CLASS} />,
-      shortcutCommand: "chat.newWithoutProject",
-      run: () => startScratchThread(scratchTargetEnvironmentId),
-    });
-  }
 
   if (triageEnvironmentId !== null && canTriage) {
     actionItems.push({
@@ -3097,20 +3040,10 @@ function OpenCommandPaletteDialog(props: {
         return;
       }
     }
-    // Global new-thread handlers ignore shortcuts while the palette is open.
     const isJump = threadJumpIndexFromCommand(command ?? "") !== null;
-    const isNewThread =
-      !event.nativeEvent.isComposing &&
-      event.keyCode !== 229 &&
-      (command === "chat.new" ||
-        command === "chat.newLocal" ||
-        command === "chat.newWithoutProject");
-    const matchingItem =
-      isJump || isNewThread
-        ? displayedGroups
-            .flatMap((group) => group.items)
-            .find((item) => item.shortcutCommand === command)
-        : undefined;
+    const matchingItem = isJump ? displayedGroups
+      .flatMap((group) => group.items)
+      .find((item) => item.shortcutCommand === command) : undefined;
     if (isJump || matchingItem) {
       (event as typeof event & { preventBaseUIHandler?: () => void }).preventBaseUIHandler?.();
       event.preventDefault();

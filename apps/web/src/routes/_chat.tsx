@@ -1,5 +1,6 @@
 import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 
+import { ReviewThreadGate } from "../council/ReviewThreadGate";
 import { ThreadRouteView } from "../components/ThreadRouteView";
 import { GlobalVoiceInputIndicator } from "../components/chat/GlobalVoiceInputIndicator";
 import { isAppModalPage } from "../components/sidebar/mainAppLocation";
@@ -14,11 +15,14 @@ function ChatRouteLayout() {
   const { shownTarget, modalOpen } = useShownThreadRouteTarget();
   return (
     <>
-      {shownTarget?.kind === "server" && !modalOpen ? (
-        <ThreadLinkPrompt threadRef={shownTarget.threadRef} />
-      ) : null}
-      {shownTarget ? (
-        <ThreadRouteView target={shownTarget} background={modalOpen} />
+      {shownTarget?.kind === "server" ? (
+        <ReviewThreadGate
+          key={shownTarget.threadRef.environmentId + ":" + shownTarget.threadRef.threadId}
+          thread={shownTarget.threadRef}
+        >
+          {!modalOpen ? <ThreadLinkPrompt threadRef={shownTarget.threadRef} /> : null}
+          <ThreadRouteView target={shownTarget} background={modalOpen} />
+        </ReviewThreadGate>
       ) : modalOpen ? (
         <SidebarInset className="h-dvh" />
       ) : (
